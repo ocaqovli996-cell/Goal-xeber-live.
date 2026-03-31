@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GOAL XƏBƏR | GLOBAL ULTIMATE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@900&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --sky: #0ea5e9; --deep: #020617; --slate: #0f172a; }
+        body { background-color: var(--deep); color: #f8fafc; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .neon-brand { font-family: 'Orbitron', sans-serif; letter-spacing: 2px; text-shadow: 0 0 15px rgba(14, 165, 233, 0.5); }
+        .glass { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.05); }
+        .match-card { background: linear-gradient(145deg, #1e293b 0%, #020617 100%); border-radius: 30px; border: 1px solid rgba(255,255,255,0.03); transition: all 0.3s; }
+        .match-card:active { transform: scale(0.96); opacity: 0.8; }
+        .live-tag { background: #ef4444; animation: pulse 1.5s infinite; padding: 2px 8px; border-radius: 6px; font-size: 9px; font-weight: 900; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="pb-32">
+
+    <header class="sticky top-0 z-[100] glass p-5 rounded-b-[35px] border-b border-sky-500/20">
+        <div class="flex justify-between items-center mb-5">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-sky-600 rounded-xl flex items-center justify-center shadow-lg shadow-sky-500/30">
+                    <i class="fas fa-satellite text-white"></i>
+                </div>
+                <h1 class="neon-brand text-lg font-black italic">GOAL <span class="text-sky-500">XƏBƏR</span></h1>
+            </div>
+            <button onclick="toggleSearch()" class="w-10 h-10 glass rounded-full flex items-center justify-center"><i class="fas fa-search"></i></button>
+        </div>
+
+        <div class="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+            <button onclick="fetchMatches('all')" class="bg-sky-600 px-5 py-2 rounded-full text-[10px] font-black uppercase whitespace-nowrap">Hamısı</button>
+            <button onclick="loadLeague(39)" class="glass px-5 py-2 rounded-full text-[10px] font-black uppercase whitespace-nowrap">PL</button>
+            <button onclick="loadLeague(140)" class="glass px-5 py-2 rounded-full text-[10px] font-black uppercase whitespace-nowrap">La Liga</button>
+            <button onclick="loadLeague(78)" class="glass px-5 py-2 rounded-full text-[10px] font-black uppercase whitespace-nowrap">Bundesliga</button>
+            <button onclick="loadLeague(135)" class="glass px-5 py-2 rounded-full text-[10px] font-black uppercase whitespace-nowrap">Serie A</button>
+        </div>
+
+        <div id="searchBox" class="hidden mt-4 animate-bounce">
+            <input type="text" id="searchInput" oninput="apiSearch(this.value)" placeholder="Klub axtar..." class="w-full bg-slate-900 border border-slate-700 rounded-2xl p-4 text-xs font-bold outline-none focus:border-sky-500">
+            <div id="searchResults" class="absolute w-full mt-2 glass rounded-2xl z-50 max-h-60 overflow-y-auto hidden"></div>
+        </div>
+    </header>
+
+    <main id="mainFeed" class="p-5 space-y-5">
+        <div class="text-center py-20">
+            <i class="fas fa-spinner fa-spin text-4xl text-sky-500"></i>
+            <p class="mt-4 text-[10px] font-black text-slate-500 uppercase tracking-[3px]">Sistem Yüklənir...</p>
+        </div>
+    </main>
+
+    <footer class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[90%] glass rounded-[35px] p-4 flex justify-around items-center shadow-2xl z-[150] border border-white/10">
+        <button onclick="location.reload()" class="text-sky-500"><i class="fas fa-home text-2xl"></i></button>
+        <button onclick="showCalendar()" class="text-slate-500"><i class="fas fa-calendar-day text-2xl"></i></button>
+        <div class="w-14 h-14 bg-sky-600 rounded-full -mt-12 border-4 border-dark flex items-center justify-center shadow-xl shadow-sky-500/40" onclick="fetchMatches('all')">
+            <i class="fas fa-sync-alt text-white"></i>
+        </div>
+        <button onclick="showTransfers()" class="text-slate-500"><i class="fas fa-bolt text-2xl"></i></button>
+        <button onclick="showSettings()" class="text-slate-500"><i class="fas fa-cog text-2xl"></i></button>
+    </footer>
+
+    <div id="fullModal" class="fixed inset-0 bg-[#020617]/98 z-[200] hidden overflow-y-auto">
+        <div class="p-6">
+            <div class="flex justify-between items-center mb-8 sticky top-0 bg-[#020617]/90 py-4 z-50">
+                <button onclick="closeModal()" class="bg-slate-900 px-5 py-2 rounded-xl border border-slate-800 text-[10px] font-black uppercase tracking-widest"><i class="fas fa-times mr-2"></i>Bağla</button>
+                <div class="text-right">
+                    <span class="text-sky-500 font-black text-[10px] uppercase block">Analiz Mərkəzi</span>
+                    <span class="text-[8px] text-slate-500 font-bold">API V3 SYNC</span>
+                </div>
+            </div>
+            <div id="modalData" class="pb-24"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = '268ea35c87dfd587deff1e7f1e86833d'; // Sənin açarın
+        const API_HOST = 'v3.football.api-sports.io';
+        const HEADERS = { headers: { "x-rapidapi-key": API_KEY, "x-rapidapi-host": API_HOST } };
+
+        // 1. OYUNLARI GƏTİRƏN ƏSAS FUNKSİYA
+        async function fetchMatches(type = 'all') {
+            const feed = document.getElementById('mainFeed');
+            feed.innerHTML = '<div class="text-center py-20"><i class="fas fa-spinner fa-spin text-4xl text-sky-500"></i></div>';
+            
+            try {
+                // Əvvəlcə canlı oyunları yoxla
+                let url = `https://${API_HOST}/fixtures?live=all`;
+                let res = await fetch(url, HEADERS);
+                let data = await res.json();
+
+                // Əgər canlı oyun yoxdursa, bu günün oyunlarını gətir
+                if (data.response.length === 0) {
+                    const today = new Date().toISOString().split('T')[0];
+                    url = `https://${API_HOST}/fixtures?date=${today}`;
+                    res = await fetch(url, HEADERS);
+                    data = await res.json();
+                }
+
+                feed.innerHTML = '';
+                if (!data.response || data.response.length === 0) {
+                    feed.innerHTML = '<div class="text-center py-20 glass rounded-3xl p-10"><p class="text-xs font-black uppercase opacity-40 italic tracking-widest">Hazırda heç bir matç tapılmadı.</p></div>';
+                    return;
+                }
+
+                data.response.slice(0, 30).forEach(m => {
+                    const isLive = m.fixture.status.short === '1H' || m.fixture.status.short === '2H' || m.fixture.status.short === 'HT';
+                    feed.innerHTML += `
+                    <div class="match-card p-6" onclick="openMatchHub(${m.fixture.id})">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-[8px] font-black text-slate-500 uppercase tracking-widest">${m.league.name}</span>
+                            ${isLive ? `<span class="live-tag text-white uppercase tracking-tighter">Live ${m.fixture.status.elapsed}'</span>` : `<span class="text-[9px] font-black text-sky-500 uppercase">${m.fixture.status.short}</span>`}
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex flex-col items-center w-[30%] text-center">
+                                <img src="${m.teams.home.logo}" class="w-12 h-12 mb-2">
+                                <span class="text-[9px] font-black uppercase truncate w-full">${m.teams.home.name}</span>
+                            </div>
+                            <div class="text-center flex flex-col">
+                                <span class="text-3xl font-black neon-brand">${m.goals.home ?? 0} - ${m.goals.away ?? 0}</span>
+                                <span class="text-[8px] font-bold text-slate-500 mt-1 uppercase italic">${m.fixture.status.long}</span>
+                            </div>
+                            <div class="flex flex-col items-center w-[30%] text-center">
+                                <img src="${m.teams.away.logo}" class="w-12 h-12 mb-2">
+                                <span class="text-[9px] font-black uppercase truncate w-full">${m.teams.away.name}</span>
+                            </div>
+                        </div>
+                    </div>`;
+                });
+            } catch (error) {
+                feed.innerHTML = '<div class="text-center py-20 p-5 glass rounded-3xl"><i class="fas fa-exclamation-triangle text-red-500 mb-4 text-3xl"></i><p class="text-xs font-black uppercase">API ilə əlaqə kəsildi. İnterneti və ya API açarınızı yoxlayın.</p></div>';
+            }
+        }
+
+        // 2. MATÇ HUB (HEYƏT + STATS)
+        async function openMatchHub(id) {
+            const modal = document.getElementById('fullModal');
+            const dataBox = document.getElementById('modalData');
+            modal.classList.remove('hidden');
+            dataBox.innerHTML = '<div class="text-center py-20"><i class="fas fa-dna fa-spin text-4xl text-sky-500"></i><p class="mt-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Dərinlik Analiz Edilir...</p></div>';
+
+            try {
+                const [lRes, sRes] = await Promise.all([
+                    fetch(`https://${API_HOST}/fixtures/lineups?fixture=${id}`, HEADERS),
+                    fetch(`https://${API_HOST}/fixtures/statistics?fixture=${id}`, HEADERS)
+                ]);
+                const lineups = await lRes.json();
+                const stats = await sRes.json();
+
+                let html = '';
+
+                // Statistika
+                if (stats.response.length > 0) {
+                    html += `<div class="bg-slate-900/50 p-6 rounded-[35px] mb-8 border border-white/5"><h3 class="text-center text-[10px] font-black text-sky-500 uppercase mb-6 tracking-widest">Match Performance</h3>`;
+                    stats.response[0].statistics.map((s, i) => {
+                        const v1 = parseInt(s.value) || 0;
+                        const v2 = parseInt(stats.response[1].statistics[i].value) || 0;
+                        const p1 = (v1 / (v1 + v2 || 1)) * 100;
+                        html += `
+                            <div class="mb-5">
+                                <div class="flex justify-between text-[9px] font-black uppercase mb-1"><span>${v1}</span> <span class="text-slate-500">${s.type}</span> <span>${v2}</span></div>
+                                <div class="w-full h-1 bg-slate-800 rounded-full flex overflow-hidden">
+                                    <div class="h-full bg-sky-500" style="width: ${p1}%"></div>
+                                    <div class="h-full bg-slate-600" style="width: ${100 - p1}%"></div>
+                                </div>
+                            </div>`;
+                    });
+                    html += `</div>`;
+                }
+
+                // Heyətlər
+                if (lineups.response.length > 0) {
+                    lineups.response.forEach(t => {
+                        html += `<div class="mb-8"><div class="flex items-center gap-3 mb-4"><img src="${t.team.logo}" class="w-6 h-6"><h4 class="text-[10px] font-black uppercase tracking-widest">${t.team.name} (${t.formation})</h4></div>`;
+                        t.startXI.forEach(p => {
+                            html += `<div class="glass p-3 rounded-2xl flex justify-between items-center mb-2 border-l-2 border-sky-500">
+                                <div class="flex items-center gap-3"><span class="text-[9px] font-black text-sky-500">#${p.player.number}</span><span class="text-[10px] font-bold uppercase">${p.player.name}</span></div>
+                                <span class="text-[8px] font-black text-slate-500 uppercase">${p.player.pos}</span>
+                            </div>`;
+                        });
+                        html += `</div>`;
+                    });
+                } else {
+                    html += '<p class="text-center opacity-40 uppercase text-[9px] tracking-widest mt-10">Heyətlər hələ açıqlanmayıb.</p>';
+                }
+
+                dataBox.innerHTML = html;
+            } catch(e) {
+                dataBox.innerHTML = '<p class="text-center text-red-500 uppercase font-black text-xs">Məlumat yüklənərkən xəta.</p>';
+            }
+        }
+
+        // KÖMƏKÇİ FUNKSİYALAR
+        function closeModal() { document.getElementById('fullModal').classList.add('hidden'); }
+        function toggleSearch() { document.getElementById('searchBox').classList.toggle('hidden'); }
+        
+        // Start
+        fetchMatches();
+        setInterval(fetchMatches, 60000); // Hər dəqiqə yenilə
+    </script>
+</body>
+</html>
